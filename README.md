@@ -2,21 +2,129 @@
 <img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
 </div>
 
-# Run and deploy your AI Studio app
+# Glitch OS
 
-This contains everything you need to run your app locally.
+Android app built with Kotlin and Jetpack Compose.
 
-View your app in AI Studio: https://ai.studio/apps/c0302a8d-5c7a-4cbf-bd1f-4f4a4ec2be0f
+## Requirements
 
-## Run Locally
+- JDK 17 or newer
+- Android SDK with Android API 36 / extension level 36.1 and Build Tools 36.0.0
+- Android platform tools for installing APKs with `adb`
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+Open the repository root in Android Studio, or install the SDK components from the command line:
 
+```sh
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;28.2.13676358"
+```
 
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
-7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.
+Set `ANDROID_HOME` or `ANDROID_SDK_ROOT` to the SDK directory. Android Studio can also create the ignored `local.properties` file automatically.
+
+## Build a debug APK
+
+The checked-in Gradle Wrapper downloads and runs the pinned Gradle version; a system Gradle installation is not needed.
+
+```sh
+./gradlew assembleDebug
+```
+
+APK output:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Glitch OS AI chat
+
+The creator assistant identifies itself as **Glitch OS AI**, answers common
+identity questions directly, and receives app feature context plus recent chat
+messages when requesting a provider response. NoTrack may provide chat responses,
+but it is a backend service—not the assistant's identity. Video creation is a
+separate composer action; video options are available from the settings icon.
+
+## Location testing tool
+
+The **Location** tool opens a full-screen OpenStreetMap picker. Tap the map to
+choose a point, use the location button to center on the device's current fix,
+then select **Set location** to provide that point as an Android mock location.
+If Developer options are not enabled, the setup button opens device information
+so you can enable them by tapping **Build number** seven times. Then select
+**Glitch OS** under **Developer options → Select mock location app**. Android
+requires this manual selection and exposes mock locations as mock data; this
+feature does not hide that status or bypass other apps' checks. Grant precise
+location permission when Android prompts for it.
+
+## Glitch Tube and recovery
+
+**Glitch Tube** is a local music player. Songs selected from the device are
+indexed in the Room database on that device and can be filtered by album/artist
+category or Favorites. Tapping a song starts a queue from that category; next
+and previous tracks work in the player and notification. Audio continues in a
+media-playback foreground service when the screen is closed. The app does not
+download songs or extract media from websites.
+
+**Recover files** scans a raw disk image explicitly selected by the user and
+writes PhotoRec matches to a separate output folder. Android does not allow this
+app to scan protected internal storage directly. PhotoRec cannot always
+distinguish deleted file signatures from files still present in the selected
+image; the scan is read-only and does not change the source.
+
+## GPS Camera and Voice Recorder
+
+**GPS Camera** requests camera and location permission only when opened. Photos
+are saved in the app-private `Pictures/GlitchGPSCamera` folder, and the device's
+real location is written to EXIF when a GPS fix is available. Captions are saved
+as photo metadata; captured coordinates are not manually altered. Mock location
+fixes are rejected, and photos can still be taken without GPS metadata. The
+in-app gallery lists photos and their recorded coordinates.
+
+**Voice Recorder** is a user-started microphone recorder, not a phone-call
+recorder. It shows an on-screen recording state, reminds users to obtain
+everyone's consent, and saves, lists, plays, and deletes files in the separate
+app-private `Music/GlitchVoiceRecordings` folder. It does not record calls or
+run as a background call-monitoring service; an active recording is stopped
+when the app goes to the background.
+
+Map tiles come from the public OpenStreetMap tile service and include visible
+attribution. Its tile service is best-effort, not an unlimited or SLA-backed API.
+See the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+The open-source [GPS Locator](https://github.com/0xfnzero/gps-locator) project
+was consulted as a design reference; its code is not included in this app.
+
+Install on a connected device:
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Run unit tests:
+
+```sh
+./gradlew testDebugUnitTest
+```
+
+Build and test together:
+
+```sh
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The debug APK is signed with Android's standard local debug key. The app does not require sign-in, Firebase configuration, or a stored API key. Video generation uses the configured video service or the app's available on-device tools.
+
+## Build a release APK
+
+For a signed release APK, provide a private upload keystore and credentials through environment variables. Do not commit the keystore or passwords:
+
+```sh
+export KEYSTORE_PATH=/secure/path/upload-key.jks
+export STORE_PASSWORD='...'
+export KEY_ALIAS='upload'
+export KEY_PASSWORD='...'
+./gradlew assembleRelease
+```
+
+Without all four values, Gradle builds an **unsigned** release APK that cannot be installed or distributed until it is signed. Release output is under `app/build/outputs/apk/release/`.
+
+## Continuous integration
+
+GitHub Actions runs unit tests and builds both debug and release APKs on pushes, pull requests, and manual dispatch. It uploads separate debug and release artifacts. The release artifact is unsigned unless signing secrets are configured.
